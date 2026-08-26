@@ -162,8 +162,32 @@ function normalizeProvider(
   };
 }
 
+/**
+ * bb 0.40 returns usageLimits() as a free-form record keyed by provider id, and the
+ * keys no longer match this plugin's camelCase ids one-for-one (e.g. "claude-code").
+ * Resolve by alias and treat a missing provider as not installed instead of crashing.
+ */
+const PROVIDER_KEY_ALIASES: Record<ProviderId, readonly string[]> = {
+  codex: ["codex", "openai-codex"],
+  claudeCode: ["claudeCode", "claude-code", "claude_code", "claude"],
+  cursor: ["cursor", "cursor-agent", "cursorAgent"],
+};
+
+export function lookupProviderUsage(
+  response: Partial<Record<string, RawProviderUsage>> | null | undefined,
+  id: ProviderId,
+): RawProviderUsage {
+  if (response && typeof response === "object") {
+    for (const key of PROVIDER_KEY_ALIASES[id]) {
+      const entry = response[key];
+      if (entry && typeof entry === "object" && typeof entry.status === "string") return entry;
+    }
+  }
+  return { status: "not_installed" };
+}
+
 export function normalizeUsage(
-  response: RawUsageResponse,
+  response: Partial<Record<string, RawProviderUsage>>,
   host: UsageSnapshot["host"],
   fetchedAt = new Date(),
 ): UsageSnapshot {
@@ -171,7 +195,7 @@ export function normalizeUsage(
     fetchedAt: fetchedAt.toISOString(),
     host,
     providers: PROVIDERS.map((provider) =>
-      normalizeProvider(provider, response[provider.id]),
+      normalizeProvider(provider, lookupProviderUsage(response, provider.id)),
     ),
   };
 }
