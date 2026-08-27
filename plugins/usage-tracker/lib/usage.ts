@@ -39,11 +39,11 @@ export type RawProviderUsage =
       accountEmail?: string | null;
     };
 
-export interface RawUsageResponse {
+export type RawUsageResponse = {
   codex: RawProviderUsage;
   claudeCode: RawProviderUsage;
   cursor: RawProviderUsage;
-}
+};
 
 export interface UsageWindow {
   label: string;
